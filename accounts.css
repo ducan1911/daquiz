@@ -94,9 +94,9 @@ body>header .teacher-logout-button:hover{background:#e5e4ff!important}
  .dq-top>div{height:64px}.dq-reset{font-size:12px;padding:9px 12px}
  #teacherName{display:none}
  body>header .teacher-logout-button{font-size:0!important;gap:0!important;padding:12px!important}
- .teacher-layout:has(#accountLink:not([hidden])){flex-direction:column}
- .teacher-layout:has(#accountLink:not([hidden]))>#sidebar{display:block!important;width:100%!important;min-height:0!important;overflow:auto}
- #sidebar:has(#accountLink:not([hidden])) nav{flex-direction:row!important;width:max-content;padding:8px!important}
+ .teacher-layout{flex-direction:column}
+ .teacher-layout>#sidebar{display:block!important;width:100%!important;min-height:0!important;overflow:auto}
+ #sidebar nav{flex-direction:row!important;width:max-content;padding:8px!important}
  #accountLink{order:-1}
 }
 
