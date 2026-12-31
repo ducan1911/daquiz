@@ -399,19 +399,15 @@
      
 
   </style>
+  <link rel="stylesheet" href="fonts.css">
+  <script src="accounts.js"></script>
+  <link rel="stylesheet" href="accounts.css">
 </head>
 <body>
   <!-- ===== HEADER ===== -->
   <header style="background:var(--color-paper-white);border-bottom:1px solid var(--color-mist-border);height:60px;display:flex;align-items:center;padding:0 1.5rem;position:sticky;top:0;z-index:40;">
     <div style="width:100%;padding:0 28px;display:flex;align-items:center;justify-content:space-between;">
-      <!-- Logo -->
-      <div style="display:flex;align-items:center;gap:10px;">
-        <img src="https://www.tcktktct.edu.vn/assets_site/images/logo.webp" alt="Logo" style="height:32px;object-fit:contain;" onerror="this.style.display='none'">
-        <div>
-          <div style="font-size:15px;font-weight:700;color:var(--color-ink-charcoal);line-height:1.2;">TC Kinh tế Kỹ thuật TP Cần Thơ</div>
-          <div style="font-size:11px;color:var(--color-fog-mist);">Hệ thống thi trắc nghiệm</div>
-        </div>
-      </div>
+      <a href="index.html" class="dq-brand"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#4845ec"/><path d="M12 13h12a9 9 0 0 1 0 18H12z" fill="white"/><path d="m16 22 4 4 8-9" fill="none" stroke="#4845ec" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>DaQuiz</a>
       <!-- Right -->
       <div style="display:flex;align-items:center;gap:10px;">
                  <button onclick="showSection('profile')" class="teacher-profile-button" style="display:flex;align-items:center;gap:8px;border:1px solid var(--color-mist-border);border-radius:10px;padding:6px 14px;cursor:pointer;font-size:13px;font-weight:600;color:var(--color-slate-veil);transition:background 0.18s;">
@@ -420,7 +416,7 @@
           </span>
           <span id="teacherName" style="color:var(--color-ink-charcoal);"></span>
         </button>
-        <button onclick="logout()" class="teacher-logout-button" style="display:flex;align-items:center;gap:7px;background:#dc2626;color:white;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background 0.18s;">
+        <button aria-label="Đăng xuất" onclick="logout()" class="teacher-logout-button" style="display:flex;align-items:center;gap:7px;background:#dc2626;color:white;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background 0.18s;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Đăng xuất
         </button>
@@ -461,6 +457,10 @@
         <a href="#" onclick="showSection('profile')" class="sidebar-link" data-section="profile" style="display:none;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Hồ sơ cá nhân</span>
+        </a>
+        <a id="accountLink" hidden href="#" class="sidebar-link" data-section="accounts" onclick="showSection('accounts');return false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6"/></svg>
+          <span>Tài khoản</span>
         </a>
       </nav>
     </aside>
@@ -606,10 +606,64 @@
         </div>
       </div>
 
+      <div id="section-accounts" class="section fade-in">
+        <div id="accountPanel" hidden>
+          <div class="account-heading">
+            <div>
+              <div class="account-kicker">Quản trị hệ thống</div>
+              <h2>Tài khoản <em>giáo viên</em></h2>
+            </div>
+            <svg class="account-art" viewBox="0 0 200 115" aria-hidden="true">
+              <ellipse cx="102" cy="61" rx="81" ry="48" fill="#e7e4ff"/>
+              <g transform="rotate(-12 102 55)">
+                <rect x="46" y="24" width="106" height="74" rx="13" fill="#322baa"/>
+                <rect x="46" y="20" width="106" height="74" rx="13" fill="#5652f6"/>
+                <rect x="52" y="26" width="94" height="61" rx="9" fill="#fff"/>
+                <rect x="87" y="13" width="24" height="18" rx="5" fill="#201f51"/>
+                <circle cx="77" cy="53" r="10" fill="#827aff"/>
+                <path d="M61 76a16 13 0 0 1 32 0" fill="#5148e7"/>
+                <path stroke-linecap="round" stroke-width="6" stroke="#25234c" d="M103 49h30"/>
+                <path stroke-linecap="round" stroke-width="5" stroke="#b4b2e2" d="M103 61h20"/>
+              </g>
+              <g transform="rotate(9 151 78)">
+                <path fill="#078475" d="M151 54l24 9v18q0 16-24 27-24-11-24-27V63z"/>
+                <path fill="#18c49f" d="M151 50l24 9v18q0 16-24 27-24-11-24-27V59z"/>
+                <path d="m140 76 8 8 14-16" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <path fill="#ffb729" d="m28 13 5 11 12 1-9 8 2 12-10-6-11 6 3-12-10-8 13-1z"/>
+              <circle fill="#ff756e" cx="181" cy="32" r="5"/>
+            </svg>
+          </div>
+          <div class="account-card">
+            <div class="account-tools">
+              <div id="accountFilter" role="group" aria-label="Trạng thái">
+                <button data-state="" aria-pressed="true">Tất cả <b></b></button>
+                <button data-state="pending">Chờ duyệt <b></b></button>
+                <button data-state="active">Hoạt động <b></b></button>
+                <button data-state="locked">Đã khóa <b></b></button>
+              </div>
+              <div class="account-search">
+                <label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input id="accountSearch" type="search" placeholder="Tìm tên hoặc email" aria-label="Tìm tài khoản"></label>
+                <button aria-label="Làm mới" title="Làm mới" onclick="loadAccounts()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>
+              </div>
+            </div>
+            <div class="account-columns"><span>Họ tên và email</span><span>Vai trò</span><span>Trạng thái</span><span>Thao tác</span></div>
+            <div id="accountList"></div>
+            <p id="accountNotice" role="status"></p>
+          </div>
+          <dialog id="accessDialog" aria-labelledby="accessTitle">
+            <form method="dialog">
+              <h3 id="accessTitle"></h3><p></p>
+              <div><button value="cancel" autofocus>Hủy</button><button value="accept"></button></div>
+            </form>
+          </dialog>
+        </div>
+      </div>
       <!-- ===== SECTION: Profile ===== -->
       <div id="section-profile" class="section fade-in">
         <div style="margin-bottom:24px;">
-          <h2 style="font-size:24px;font-weight:700;color:var(--color-ink-charcoal);margin:0 0 4px;">Hồ sơ cá nhân</h2>
+          <h2 style="font-size:24px;font-weight:700;color:var(--color-ink-charcoal);margin:0 0 4px;">Hồ sơ cá nhân <span id="accountRole"></span></h2>
           <p style="font-size:14px;color:var(--color-slate-veil);margin:0;">Cập nhật thông tin và mật khẩu của bạn</p>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;">
@@ -761,7 +815,10 @@
       if (!user) { window.location.href = 'teacher-login.html'; return; }
       currentUser = user;
       
-      const { data: teacher } = await supabase.from('teachers').select('*').eq('id', user.id).single();
+      let teacher;
+      try { teacher = await checkTeacher(user); }
+      catch (error) { showAccessMessage(error.message); return; }
+      if (!teacher) return;
       document.getElementById('teacherName').textContent = teacher?.name || user.email;
       
       await loadQuestions();
@@ -782,6 +839,7 @@
        if (name === 'leaderboard') loadLeaderboardOptions();
       if (name === 'battle') loadBattleOptions();
       if (name === 'profile') loadProfile();
+      if (name === 'accounts' && !document.getElementById('accountPanel').hidden) loadAccounts();
       if (name !== 'leaderboard') stopLeaderboard();
       if (name !== 'battle') stopBattle();
     }

@@ -1,0 +1,61 @@
+*{box-sizing:border-box;margin:0}
+body{--ink:#191945;--blue:#4944ee;color:var(--ink);background:#faf9f5;font:600 16px 'Manrope Variable',sans-serif;display:flex;flex-direction:column;min-height:100svh;margin:auto;width:min(88%,1200px)}
+header,footer,.logo,.link,.entry,button,.eyebrow{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+header{padding:22px 0}
+a{text-decoration:none;color:inherit}
+.logo{font-size:29px;font-weight:800;letter-spacing:-1.7px;gap:10px}
+.link{gap:14px;font-size:14px;border:1px solid #d8d7e1;border-radius:99px;padding:12px 20px;background:#ffffff99}
+.link span{font:20px/1 Arial;color:var(--blue)}
+.link:hover{border-color:var(--blue);color:var(--blue)}
+main{flex:1;display:grid;grid-template-columns:45% 55%;align-items:center;padding:12px 0 24px}
+section{max-width:482px;position:relative;z-index:1}
+.eyebrow{gap:10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:800;color:#575779}
+.eyebrow i{background:#16b48d;width:9px;height:9px;border-radius:100%;box-shadow:0 0 0 4px #ddf4ea;margin-left:4px}
+h1{font-size:clamp(64px,7.6vw,106px);line-height:1.08;font-weight:800;letter-spacing:-.055em;word-spacing:.05em;margin:20px 0 30px}
+em{font-style:normal;color:var(--blue);position:relative}
+.home em:after{content:'';position:absolute;bottom:-.09em;left:1%;width:94%;height:.09em;border-top:.056em solid #ffb832;border-radius:60%;transform:rotate(-2deg)}
+.intro{color:#565873;font-size:clamp(15px,1.35vw,19px);line-height:1.65;font-weight:500}
+.entry,.form-input{border:1px solid #dfdfeb;background:white;border-radius:20px}
+.entry{margin-top:26px;padding:8px;box-shadow:0 12px 34px #2925510e,0 3px 5px #29255107}
+.entry:focus-within,.form-input:focus{outline:3px solid #4944ee22;border-color:var(--blue)}
+input,button{font:inherit;color:inherit;border:0;background:none}
+input{min-width:0;width:100%;outline:none}
+#testCode{padding:0 15px;letter-spacing:.1em;font-size:21px;font-weight:800}
+#testCode::placeholder{letter-spacing:0;font-size:17px;font-weight:600;color:#86889e}
+#hint{margin:13px 0 0 6px;color:#70728b;font-size:13px}
+.entry:has(.error){border-color:#c33941}
+.entry:has(.error)+#hint{color:#ac2235}
+button{cursor:pointer;justify-content:center;font-weight:800;white-space:nowrap;transition:transform .2s,background .2s}
+#enterBtn,.btn-submit{border-radius:14px;padding:0 26px;gap:18px;background:var(--blue);color:white;height:58px}
+#enterBtn span+span{font:26px Arial}
+#enterBtn:hover,.btn-submit:hover{background:#342ed9;transform:translateY(-2px)}
+.hero-illustration{position:relative;aspect-ratio:1;width:100%;max-width:68vh;justify-self:center;isolation:isolate}
+.hero-illustration:before,.hero-illustration:after{content:'';position:absolute;inset:6%;border-radius:50%;background:#e8e6ff;z-index:-1}
+.hero-illustration:after{inset:1%;background:radial-gradient(#928af575 1px,transparent 1.4px) 0 0/16px 16px;z-index:-2;clip-path:polygon(0 0,55% 0,100% 100%,50% 100%)}
+.hero-illustration img{position:absolute;inset:10%;width:80%;height:80%;object-fit:contain}
+.hero-illustration.ready img{visibility:hidden}
+footer{border-top:1px solid #dedde3;padding:22px 0 26px;font-size:13px;color:#65667d}
+.login h1{font-size:clamp(36px,4vw,54px);letter-spacing:-.055em}
+.login section{max-width:430px}
+.form-tabs{display:flex;background:#eaeaf1;border-radius:14px;padding:5px;margin-bottom:20px}
+.form-tab{flex:1;padding:12px;border-radius:10px;color:#62647a}
+.form-tab.active{background:white;color:var(--blue);box-shadow:0 2px 8px #26274712}
+.form-group{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;font-size:14px}
+.form-input{padding:16px;border-radius:13px;font-size:16px}
+.btn-submit{width:100%;margin-top:24px}
+.error-box{display:none;background:#ffe8e4;color:#972122;border-radius:10px;padding:12px;margin-bottom:14px}
+.error-box.show{display:block}
+.spinner{height:18px;width:18px;border:2px solid #ffffff77;border-top-color:white;border-radius:100%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:800px){
+body{width:90%}header{padding:18px 0}.logo{font-size:22px;gap:6px}.logo svg{width:32px}.link{font-size:12px;padding:10px 12px;gap:6px}
+main{display:flex;flex-direction:column;justify-content:center;padding:16px 0 22px;gap:16px}
+section{width:100%}.home section{text-align:center}.home .eyebrow{justify-content:center}
+h1{font-size:clamp(50px,13vw,70px);margin:16px 0 22px}
+.entry{margin-top:20px;padding:6px;border-radius:16px}
+#enterBtn{padding:0 16px;gap:10px;height:50px;border-radius:11px}
+#testCode{padding:0 10px;font-size:18px}
+.hero-illustration{width:min(75vw,32vh,320px)}.login .hero-illustration{display:none}
+footer{flex-direction:column;text-align:center;gap:5px;font-size:11px;padding:16px 0}
+}
