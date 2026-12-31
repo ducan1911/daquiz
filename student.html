@@ -707,7 +707,7 @@
         showError(`⏰ Bài kiểm tra chưa mở. Thời gian mở: ${new Date(test.start_time).toLocaleString('vi-VN')}`);
         return;
       }
-      if (now > new Date(test.end_time)) {
+      if (test.end_time && now >= new Date(test.end_time)) {
         showError('⏰ Bài kiểm tra đã đóng.');
         return;
       }
@@ -792,9 +792,9 @@
               <svg aria-hidden="true" style="width:24px;height:24px;color:var(--color-iris-bolt);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
               <h2 id="resumeTestTitle" style="font-size:20px;font-weight:700;color:var(--color-ink-charcoal);margin:0;">Bạn có bài làm chưa hoàn thành</h2>
             </div>
-            <p style="font-size:14px;line-height:1.6;color:var(--color-slate-veil);margin:0 0 22px;">Bạn đang có bài làm dở ở lần ${attemptNumber}. Bạn muốn tiếp tục bài làm cũ hay bắt đầu lại?</p>
+            <p style="font-size:14px;line-height:1.6;color:var(--color-slate-veil);margin:0 0 22px;">Bạn đang có bài làm dở ở lần ${attemptNumber}. Bạn muốn tiếp tục bài làm cũ hay quay lại màn hình nhập tên?</p>
             <div style="display:flex;gap:10px;">
-              <button type="button" id="restartTestBtn" style="flex:1;min-height:46px;border:1px solid var(--color-mist-border);border-radius:10px;background:var(--color-paper-white);color:var(--color-deep-indigo);font-weight:600;cursor:pointer;">Làm lại</button>
+              <button type="button" id="restartTestBtn" style="flex:1;min-height:46px;border:1px solid var(--color-mist-border);border-radius:10px;background:var(--color-paper-white);color:var(--color-deep-indigo);font-weight:600;cursor:pointer;">Quay lại</button>
               <button type="button" id="resumeTestBtn" style="flex:1;min-height:46px;border:0;border-radius:10px;background:var(--color-deep-indigo);color:white;font-weight:600;cursor:pointer;">Tiếp tục</button>
             </div>
           </div>`;
@@ -807,7 +807,15 @@
       });
     }
 
+    function examDeadline(start) {
+      return new Date(Math.min(start.getTime() + testData.duration * 60000,
+        testData.end_time ? Date.parse(testData.end_time) : Infinity));
+    }
+
+    let starting = false;
     async function startTest() {
+      if (starting || currentScreen === 'taking') return;
+      starting = true;
       try {
         studentName = document.getElementById('studentNameInput')?.value.trim();
         if (!studentName) return showInlineError('Vui lòng nhập họ và tên.');
@@ -835,7 +843,7 @@
             };
 
             // Load lại question mapping từ submission
-            if (inProgressSub.question_order && inProgressSub.option_mappings) {
+            if (inProgressSub.question_order?.length && inProgressSub.option_mappings) {
               questionMapping = {
                 questionOrder: inProgressSub.question_order,
                 optionMappings: inProgressSub.option_mappings
@@ -867,37 +875,14 @@
 
             // Tính thời gian kết thúc dựa trên thời gian bắt đầu ban đầu
             const startedAt = new Date(inProgressSub.started_at);
-            const endTime = new Date(startedAt.getTime() + testData.duration * 60000);
+            const endTime = examDeadline(startedAt);
 
             // Lấy strict config để kiểm tra vi phạm
             const sm = getStrictConfig(testData);
 
-            // Nếu đã vượt max_violations → tự nộp bài ngay, không cho làm tiếp
-            if (sm.enabled && sm.block_tab_switch && tabSwitchCount >= sm.max_violations) {
-              currentScreen = 'taking'; // cần set để submitTest chạy được
-              submissionData.answers = inProgressSub.answers || [];
-              // Render nhanh rồi nộp
-              document.getElementById('mainContent').innerHTML = `
-                <div style="text-align:center;padding:80px 20px;">
-                  <svg aria-hidden="true" style="width:64px;height:64px;color:#dc2626;margin:0 auto 16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
-                  <p style="color:#dc2626;font-weight:700;font-size:20px;margin:0 0 8px;">Vi phạm quy định thi!</p>
-                  <p style="color:var(--color-slate-veil);font-size:14px;margin:0">Bài thi đang được nộp tự động...</p>
-                </div>`;
-              try {
-                const answers = inProgressSub.answers || [];
-                const { error: submitError } = await supabase.from('submissions').update({
-                  status: 'submitted', submitted_at: new Date().toISOString(), answers,
-                  tab_switch_count: tabSwitchCount, auto_saved: false
-                }).eq('id', submissionId);
-                if (submitError) throw submitError;
-                const score = await gradeTest(testData, answers, questionMapping);
-                const totalPoints = getTestTotalScore();
-                const { error: scoreError } = await supabase.from('submissions').update({ score, total_points: totalPoints }).eq('id', submissionId);
-                if (scoreError) throw scoreError;
-                await showResult(score, answers);
-              } catch (error) {
-                showInlineError(`Không thể hoàn tất việc nộp bài: ${error.message}`);
-              }
+            if (Date.now() >= endTime.getTime() ||
+                (sm.enabled && sm.block_tab_switch && tabSwitchCount >= sm.max_violations)) {
+              await finishSubmission(submissionData.answers);
               return;
             }
 
@@ -937,8 +922,7 @@
             }
             return;
           } else {
-            // Xóa bài cũ và tạo bài mới
-            await supabase.from('submissions').delete().eq('id', inProgressSub.id);
+            return;
           }
         }
 
@@ -955,6 +939,8 @@
 
         const attemptNum = (existingSubs?.[0]?.attempt_number || 0) + 1;
         const now = new Date();
+        if (testData.end_time && now >= new Date(testData.end_time))
+          return showInlineError('Bài kiểm tra đã đóng.');
         const { data: newSub, error: insertError } = await supabase.from('submissions').insert({
           test_id: testData.id,
           student_name: studentName,
@@ -962,6 +948,8 @@
           status: 'in-progress',
           started_at: now.toISOString(),
           answers: [],
+          question_order: questionMapping.questionOrder,
+          option_mappings: questionMapping.optionMappings,
           total_points: totalPointsForSub
         }).select().single();
 
@@ -971,14 +959,7 @@
 
         submissionId = newSub.id;
         submissionData = { started_at: now.toISOString(), answers: [], status: 'in-progress' };
-        const { error: updateError } = await supabase.from('submissions').update({
-          question_order: questionMapping.questionOrder,
-          option_mappings: questionMapping.optionMappings
-        }).eq('id', submissionId);
-
-        if (updateError) throw new Error('Lỗi cập nhật cấu hình: ' + updateError.message);
-
-        const endTime = new Date(now.getTime() + testData.duration * 60000);
+        const endTime = examDeadline(now);
         currentScreen = 'taking';
         document.getElementById('studentInfo').innerHTML = `
           <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
@@ -991,7 +972,10 @@
         startAutoSave();
         activateAntiCheat();
       } catch (e) {
+        currentScreen = 'name';
         showInlineError('Không thể bắt đầu bài thi: ' + e.message);
+      } finally {
+        starting = false;
       }
     }
 
@@ -1007,8 +991,7 @@
       flaggedQuestions = new Set();
       const main = document.getElementById('mainContent');
       const qIds = questionMapping.questionOrder.map(q => q.questionId);
-      const { data: qData } = await supabase.from('questions').select('*').in('id', qIds);
-      const qMap = {}; (qData||[]).forEach(q => { qMap[q.id] = q; });
+      const qMap = await loadExamQuestions(qIds);
       const answerMap = {}; (submissionData.answers||[]).forEach(a => { answerMap[a.questionId] = a; });
 
       const questionsHtml = questionMapping.questionOrder.map((qo, displayIdx) => {
@@ -1306,14 +1289,34 @@
         });
       }
 
-      await supabase.from('submissions').update({ answers, auto_saved: true }).eq('id', submissionId);
+      await saveDraft(answers);
     };
+
+    let draftQueue = Promise.resolve();
+    function saveDraft(answers) {
+      draftQueue = draftQueue.then(async () => {
+        if (currentScreen !== 'taking') return;
+        const { error } = await supabase.from('submissions').update({ answers, auto_saved: true })
+          .eq('id', submissionId).eq('status', 'in-progress').select('id').single();
+        if (error) throw error;
+        document.getElementById('draftWarning')?.remove();
+      }).catch(() => {
+        if (currentScreen !== 'taking' || document.getElementById('draftWarning')) return;
+        const warning = document.createElement('div');
+        warning.id = 'draftWarning';
+        warning.className = 'daquiz-app-notice';
+        warning.setAttribute('role', 'alert');
+        warning.textContent = 'Chưa lưu được bài. Giữ tab này mở, hệ thống sẽ thử lại.';
+        document.body.appendChild(warning);
+      });
+      return draftQueue;
+    }
 
     function startAutoSave() {
       autoSaveInterval = setInterval(async () => {
         if (currentScreen !== 'taking') return;
         const answers = collectAnswers();
-        await supabase.from('submissions').update({ answers, auto_saved: true }).eq('id', submissionId);
+        await saveDraft(answers);
       }, 30000);
     }
 
@@ -1371,14 +1374,20 @@
       if (violationDebounceTimer) clearTimeout(violationDebounceTimer);
       violationDebounceTimer = setTimeout(() => { violationDebounceTimer = null; }, 600);
       setTimeout(() => { isDialogOpen = false; }, 600);
-      if (!confirmed) return;
+      if (!confirmed || currentScreen !== 'taking') return;
 
       clearTimers();
       currentScreen = 'submitting';
       deactivateAntiCheat();
       document.getElementById('violationOverlay')?.remove(); // Xóa overlay đỏ nếu còn
 
-      const answers = collectAnswers();
+      document.getElementById('submitDialog')?.remove();
+      await finishSubmission(collectAnswers());
+    }
+
+    async function finishSubmission(answers, submittedAt = new Date().toISOString()) {
+      currentScreen = 'submitting';
+      document.getElementById('draftWarning')?.remove();
 
       document.getElementById('mainContent').innerHTML = `
         <div style="text-align:center;padding:80px 0;">
@@ -1387,26 +1396,35 @@
           <p style="color:var(--color-fog-mist);font-size:14px;">Vui lòng đợi trong giây lát</p>
         </div>`;
 
+      let saved = false;
       try {
-        const now = new Date().toISOString();
-        await supabase.from('submissions').update({ 
-          status: 'submitted', 
-          submitted_at: now, 
-          answers, 
-          auto_saved: false 
-        }).eq('id', submissionId);
-
-        const score = await gradeTest(testData, answers, questionMapping);
-        const totalPoints = getTestTotalScore();
-        const { error: scoreError } = await supabase.from('submissions').update({ score, total_points: totalPoints, tab_switch_count: tabSwitchCount }).eq('id', submissionId);
-        if (scoreError) throw scoreError;
-        await showResult(score, answers);
-      } catch (e) {
-        document.getElementById('mainContent').innerHTML = `
-          <div class="glass-card" style="padding:32px;text-align:center;">
-            <svg aria-hidden="true" style="width:48px;height:48px;color:var(--color-danger);margin:0 auto 16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
-            <p style="color:var(--color-danger);font-weight:600;font-size:16px;">Lỗi: ${e.message}</p>
-          </div>`;
+        const questions = await loadExamQuestions(questionMapping.questionOrder.map(q => q.questionId));
+        const score = gradeTest(questions, answers, questionMapping);
+        const { error } = await supabase.from('submissions').update({
+          status: 'submitted', submitted_at: submittedAt, answers, auto_saved: false,
+          score, total_points: getTestTotalScore(), tab_switch_count: tabSwitchCount
+        }).eq('id', submissionId).eq('status', 'in-progress').select('id').single();
+        if (error) {
+          // A lost response can hide a successful write. Never overwrite a finished attempt.
+          const { data: existing } = await supabase.from('submissions')
+            .select('status, submitted_at, score, answers').eq('id', submissionId).single();
+          if (existing?.status !== 'submitted' || existing.score == null ||
+              Date.parse(existing.submitted_at) !== Date.parse(submittedAt)) throw error;
+          saved = true;
+          await showResult(Number(existing.score), existing.answers, questions);
+          return;
+        }
+        saved = true;
+        await showResult(score, answers, questions);
+      } catch (error) {
+        const main = document.getElementById('mainContent');
+        main.textContent = saved ? 'Đã nộp bài. Không thể hiển thị kết quả.' :
+          'Chưa xác nhận được bài nộp. Giữ tab này mở, kiểm tra kết nối rồi thử lại. ';
+        if (saved) return;
+        const retry = document.createElement('button');
+        retry.textContent = 'Thử nộp lại';
+        retry.onclick = () => finishSubmission(answers, submittedAt);
+        main.appendChild(retry);
       }
     }
 
@@ -1419,10 +1437,16 @@
        return parseFloat((Math.round((Number(value) + Number.EPSILON) * 10) / 10).toFixed(1));
      }
 
-    async function gradeTest(test, answers, mapping) {
-      const qIds = mapping.questionOrder.map(q => q.questionId);
-      const { data: qData } = await supabase.from('questions').select('*').in('id', qIds);
-      const qMap = {}; (qData||[]).forEach(q => { qMap[q.id] = q; });
+    async function loadExamQuestions(ids) {
+      const { data, error } = await supabase.from('questions').select('*').in('id', ids);
+      if (error) throw error;
+      const byId = Object.fromEntries((data || []).map(q => [q.id, q]));
+      if (!ids.length || ids.some(id => !byId[id]?.correct_answers?.length))
+        throw new Error('Không tải đủ câu hỏi hoặc đáp án. Vui lòng liên hệ giáo viên.');
+      return byId;
+    }
+
+    function gradeTest(qMap, answers, mapping) {
       let correctCount = 0;
       mapping.questionOrder.forEach(qo => {
         const q = qMap[qo.questionId];
@@ -1434,12 +1458,9 @@
       return roundScore((correctCount / mapping.questionOrder.length) * getTestTotalScore());
     }
 
-    async function showResult(score, submittedAnswers) {
+    async function showResult(score, submittedAnswers, qMap) {
       currentScreen = 'result';
       const totalPoints = getTestTotalScore();
-      const qIds = questionMapping.questionOrder.map(q => q.questionId);
-      const { data: qData } = await supabase.from('questions').select('*').in('id', qIds);
-      const qMap = {}; (qData||[]).forEach(q => { qMap[q.id] = q; });
 
       let correctCount = 0;
       const totalQuestions = questionMapping.questionOrder.length;

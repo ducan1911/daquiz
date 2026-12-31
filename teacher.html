@@ -732,6 +732,8 @@
   <div id="modalContainer"></div>
 
   <script>
+    const escapeHtml = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#039;'}[char]));
+
     function showAppNotice(message, type = 'error') {
       document.querySelector('.app-notice')?.remove();
       const notice = document.createElement('div');
@@ -804,9 +806,9 @@
        document.getElementById('dashboardSubmissionCount').textContent = submissions.filter(s => s.status === 'submitted' || s.status === 'timed-out').length;
         const completed = submissions.filter(s => s.status === 'submitted' || s.status === 'timed-out');
         const byTest = allTests.map(test => { const rows = completed.filter(s => s.test_id === test.id); return { test, avg: rows.length ? rows.reduce((sum, s) => sum + (Number(s.score) || 0) / (Number(s.total_points) || Number(test.total_points) || 10) * 10, 0) / rows.length : 0 }; }).filter(item => item.test);
-        window.dashboardScoreChart?.destroy();
+        window.dashboardChartInstance?.destroy();
         const chart = document.getElementById('dashboardScoreChart');
-        if (chart && byTest.length) window.dashboardScoreChart = new Chart(chart, { type: 'bar', data: { labels: byTest.map(item => (item.test.title || 'Bài thi').slice(0, 16)), datasets: [{ data: byTest.map(item => Number(item.avg.toFixed(1))), backgroundColor: '#4255ff', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 10 } } } });
+        if (chart && byTest.length && typeof Chart === 'function') window.dashboardChartInstance = new Chart(chart, { type: 'bar', data: { labels: byTest.map(item => (item.test.title || 'Bài thi').slice(0, 16)), datasets: [{ data: byTest.map(item => Number(item.avg.toFixed(1))), backgroundColor: '#4255ff', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 10 } } } });
         const topStudents = [...completed].sort((a, b) => ((Number(b.score) || 0) / (Number(b.total_points) || 10)) - ((Number(a.score) || 0) / (Number(a.total_points) || 10))).slice(0, 5);
         document.getElementById('dashboardTopStudents').innerHTML = topStudents.length ? topStudents.map((s, i) => `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--color-mist-border);font-size:13px;"><span>${i + 1}. ${escapeHtml(s.student_name || 'Ẩn danh')}</span><strong style="color:var(--color-iris-bolt);">${getSubmissionScoreOn10(s, allTests.find(t => t.id === s.test_id))}/10</strong></div>`).join('') : '<p style="margin:0;color:var(--color-fog-mist);font-size:13px;">Chưa có dữ liệu.</p>';
         const questionErrors = {};
@@ -2355,7 +2357,7 @@
         return `
           <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
             <td class="p-3">${idx + 1}</td>
-            <td class="p-3 font-medium text-gray-800">${sub.student_name || 'N/A'}</td>
+            <td class="p-3 font-medium text-gray-800">${escapeHtml(sub.student_name || 'N/A')}</td>
             <td class="p-3 text-center">
               <span class="badge bg-gray-100 text-gray-700">Lần ${sub.attempt_number || 1}</span>
             </td>
@@ -2413,7 +2415,6 @@
        const { data: questions } = await supabase.from('questions').select('id, content, options, correct_answers, type, image_url').in('id', qIds);
        const qMap = Object.fromEntries((questions || []).map(q => [q.id, q]));
        const answerMap = Object.fromEntries((submission.answers || []).map(a => [a.questionId, a.selectedOptions || []]));
-       const escapeHtml = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#039;'}[char]));
        const sameAnswers = (left, right) => left.length === right.length && left.every(value => right.includes(value));
 
        const rows = qIds.map((questionId, index) => {
@@ -2523,7 +2524,7 @@
 
         let cells = `
           <td class="sticky left-0 z-10 px-4 py-3 font-medium text-gray-800 border-r-2 border-gray-200 whitespace-nowrap" style="min-width:160px; background:white;">
-            ${sub.student_name || 'N/A'}
+            ${escapeHtml(sub.student_name || 'N/A')}
           </td>
           <td class="px-3 py-3 text-center border-r border-gray-100" style="${colWidth}">
             <span class="font-bold text-sm" style="color:${scoreColor}">${getSubmissionScoreOn10(sub, test)}</span>
@@ -3278,7 +3279,7 @@ YÊU CẦU:
           <div class="leaderboard-row">
             <div class="w-10 text-center text-2xl font-black mr-4">${rankEmojis[i] || `<span class="text-lg font-bold text-gray-500">${i+1}</span>`}</div>
             <div class="flex-1 min-w-0">
-              <p class="font-bold text-gray-800 truncate">${sub.student_name || 'Ẩn danh'}</p>
+              <p class="font-bold text-gray-800 truncate">${escapeHtml(sub.student_name || 'Ẩn danh')}</p>
               <div class="flex items-center gap-2 mt-1">
                 <div class="flex-1 bg-gray-200 rounded-full h-2">
                   <div class="h-2 rounded-full transition-all duration-500" style="width:${pct}%;background:${barColor}"></div>
@@ -3376,7 +3377,12 @@ D. 6</code></pre>
       const text = document.getElementById('bulkText').value.trim();
       if (!text) return showAppNotice('Vui lòng nhập nội dung');
       
-      const questions = parseBulkText(text);
+      let questions;
+      try {
+        questions = parseBulkText(text);
+      } catch (error) {
+        return showAppNotice(error.message);
+      }
       if (!questions.length) return showAppNotice('Không tìm thấy câu hỏi hợp lệ');
       
       let successCount = 0;
@@ -3429,9 +3435,9 @@ D. 6</code></pre>
             }
           });
 
-          if (options.length >= 2 && correctAnswers.length > 0) {
-            questions.push({ type, category, content, points, options, correct_answers: correctAnswers });
-          }
+          if (options.length < 2 || !correctAnswers.length || (type !== 'multiple' && correctAnswers.length !== 1))
+            throw new Error('Kiểm tra lựa chọn và đáp án của câu ' + (questions.length + 1));
+          questions.push({ type, category, content, points, options, correct_answers: correctAnswers });
         });
         return questions;
       }
@@ -3455,7 +3461,6 @@ D. 6</code></pre>
 
         const options = [];
         const correctAnswers = [];
-        let answerFromKey = -1; // Đáp án từ dòng "Đáp án:"
 
         lines.forEach(line => {
           // Đáp án đúng nếu có dòng "Đáp án: A" hoặc "Đáp án: B,C"
@@ -3480,8 +3485,9 @@ D. 6</code></pre>
 
         if (options.length < 2) return;
 
-        // Nếu không tìm thấy đáp án đúng, mặc định chọn đáp án A (index 0)
-        const finalAnswers = correctAnswers.length > 0 ? correctAnswers : [0];
+        const finalAnswers = [...new Set(correctAnswers)];
+        if (!finalAnswers.length || finalAnswers.some(index => index >= options.length))
+          throw new Error('Thiếu hoặc sai đáp án ở câu ' + (questions.length + 1) + '. Chưa nhập câu nào.');
         const type = finalAnswers.length > 1 ? 'multiple' : 'single';
 
         questions.push({
@@ -3833,7 +3839,7 @@ D. 6</code></pre>
             <div class="w-10 text-center text-2xl font-black mr-3">${rankEmojis[i] || `<span class="text-base font-bold text-gray-500">${i+1}</span>`}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between mb-1">
-                <p class="font-bold text-gray-800 truncate">${sub.student_name || 'Ẩn danh'}</p>
+                <p class="font-bold text-gray-800 truncate">${escapeHtml(sub.student_name || 'Ẩn danh')}</p>
                 <span class="text-xs text-gray-400 ml-2 whitespace-nowrap">⏱ ${sub.timeStr}</span>
               </div>
               <div class="flex items-center gap-2">
@@ -3871,7 +3877,7 @@ D. 6</code></pre>
           </div>
           <div class="stat-card text-center">
             <div class="text-3xl mb-1">⚡</div>
-            <div class="text-3xl font-bold">${scored[0]?.student_name?.split(' ').pop() || '--'}</div>
+            <div class="text-3xl font-bold">${escapeHtml(scored[0]?.student_name?.split(' ').pop() || '--')}</div>
             <div class="text-sm opacity-80">Dẫn đầu</div>
           </div>
         </div>
